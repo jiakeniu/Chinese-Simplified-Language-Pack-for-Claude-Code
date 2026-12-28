@@ -1,5 +1,5 @@
 {
-  "version": "1.1.2",
+  "version": "1.1.3",
   "description": "Claude Code for VS Code 简体中文翻译规则（适配 2.1.358，含宿主弹窗与插件清单）",
   "locale": "zh-CN",
   "updatedAt": "2026-12-28",
@@ -62,7 +62,12 @@
     "settings.json",
     "will be added across ",
     "will be removed and",
-    "⌘D"
+    "⌘D",
+    "Low",
+    "Medium",
+    "High",
+    "Extra high",
+    "Max"
   ],
   "translations": [
     {
@@ -2308,10 +2313,6 @@
     {
       "original": "label:\"Bypass permissions\",description:\"Runs even dangerous commands without asking\"",
       "chinese": "label:\"绕过权限验证\",description:\"直接运行包括危险命令在内的操作，不再询问\""
-    },
-    {
-      "original": "{low:\"Low\",medium:\"Medium\",high:\"High\",xhigh:\"Extra high\",max:\"Max\"}",
-      "chinese": "{low:\"低\",medium:\"中\",high:\"高\",xhigh:\"超高\",max:\"最高\"}"
     },
     {
       "original": "\"Open extension settings\"",

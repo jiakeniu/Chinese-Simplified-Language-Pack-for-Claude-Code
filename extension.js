@@ -180,8 +180,14 @@ function getOwnVersion() {
 async function showQuickMenu(locator, translator, backup, config) {
     const s = S();
     const state = await getState(locator, backup);
+    // 圖標直接取對應狀態欄字串的前綴 codicon，保證選單圖標與狀態欄 100% 同步
+    const sbText = !state.hasFile ? s.sbNotFound
+        : (state.translated && webviewStale) ? s.sbStale
+        : state.translated ? s.sbTranslated
+        : s.sbUntranslated;
+    const stateIcon = sbText.slice(0, sbText.indexOf(' '));
     const items = [
-        { label: s.menuEnableLabel, run: () => vscode.commands.executeCommand('claudeCodeZh.reloadTranslation') },
+        { label: s.menuEnableLabel(stateIcon), run: () => vscode.commands.executeCommand('claudeCodeZh.reloadTranslation') },
         { label: s.menuRestoreLabel, run: () => vscode.commands.executeCommand('claudeCodeZh.restoreOriginal') },
         { label: '', kind: vscode.QuickPickItemKind.Separator },
         { label: s.menuReloadUiLabel, run: () => vscode.commands.executeCommand('claudeCodeZh.reloadWindow') },
@@ -293,15 +299,8 @@ async function applyTranslation(locator, translator, backup, config, silent = fa
             // 安全閘：備份若被誤污染（已含本包產出的中文特徵），拒絕寫回並報錯
             const translated = await translator.translate(baseContent, target.key);
 
-            // 寫盤前先驗證格式與語法，絕不寫壞官方檔案：
-            // - package.json 必須可 JSON.parse
-            // - 宿主 extension.js 必須可通過 CJS vm.Script 語法編譯
-            if (target.key === 'pkg') {
-                JSON.parse(translated);
-            } else if (target.key === 'host') {
-                const vm = require('vm');
-                new vm.Script(translated, { filename: 'extension.js' });
-            }
+            // 寫盤前統一驗證格式、語法與輔助函數依賴（含 webview ESM 預檢），絕不寫壞官方檔案
+            translator.validateOutput(translated, target.key);
 
             fs.writeFileSync(target.filePath, translated, 'utf8');
             anyApplied = true;
