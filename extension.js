@@ -71,7 +71,7 @@ function S() {
  * 擴充功能啟用
  */
 async function activate(context) {
-    console.log('Claude Code 中文化擴充功能已啟用');
+    console.log('Claude Code 简中擴充功能已啟用');
     extContext = context;
 
     const config = new ConfigManager();
@@ -84,27 +84,26 @@ async function activate(context) {
 
     // ── 狀態列按鈕 ─────────────────────────────
     statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+    statusBarItem.name = 'Claude Code 简中';
     statusBarItem.command = 'claudeCodeZh.showMenu';
     context.subscriptions.push(statusBarItem);
     updateStatusBar(locator, backup, translator, config);
     if (config.get('showStatusBar') !== false) statusBarItem.show();
 
     // ── 註冊指令 ───────────────────────────────
+    // 狀態欄點擊用的內部命令：只註冊、不寫進 package.json，不進 Ctrl+Shift+P
+    context.subscriptions.push(vscode.commands.registerCommand('claudeCodeZh.showMenu', () =>
+        showQuickMenu(locator, translator, backup, config)));
+
     const register = (id, fn) =>
         context.subscriptions.push(vscode.commands.registerCommand(id, fn));
 
-    register('claudeCodeZh.showMenu', () => showQuickMenu(locator, translator, backup, config));
-
-    register('claudeCodeZh.applyTranslation', async () => {
-        context.globalState.update(KEY_RESTORED, false); // 使用者主動套用 → 解除「還原」狀態
-        await applyTranslation(locator, translator, backup, config);
-        updateStatusBar(locator, backup, translator, config);
-    });
-
     register('claudeCodeZh.reloadTranslation', async () => {
         context.globalState.update(KEY_RESTORED, false);
-        await applyTranslation(locator, translator, backup, config, false, true);
+        const autoReload = config.get('autoReloadClaudeUi') === true;
+        await applyTranslation(locator, translator, backup, config, autoReload, true);
         updateStatusBar(locator, backup, translator, config);
+        if (autoReload) vscode.commands.executeCommand('workbench.action.reloadWindow');
     });
 
     register('claudeCodeZh.reloadClaudeUi', () =>
@@ -115,25 +114,11 @@ async function activate(context) {
         updateStatusBar(locator, backup, translator, config);
     });
 
-    register('claudeCodeZh.openConfig', () =>
-        vscode.commands.executeCommand('workbench.action.openSettings', 'claudeCodeZh'));
-
-    register('claudeCodeZh.openCommandPalette', () =>
-        vscode.commands.executeCommand('workbench.action.quickOpen', '>Claude Code 中文化: '));
-
     register('claudeCodeZh.reloadWindow', () =>
         vscode.commands.executeCommand('workbench.action.reloadWindow'));
 
-    register('claudeCodeZh.showStatus', () => showStatusInfo(locator, backup, translator, config));
-
     register('claudeCodeZh.scanUntranslated', () =>
         scanUntranslated(locator, translator, backup, config, false));
-
-    register('claudeCodeZh.viewUntranslatedList', () =>
-        viewUntranslatedList(locator, translator, backup, config));
-
-    register('claudeCodeZh.gotoUntranslated', () =>
-        gotoUntranslated(locator, translator, backup, config));
 
     // ── 監聽 Claude Code 安裝/更新 → 自動重新套用並掃描新字串 ──
     context.subscriptions.push(vscode.extensions.onDidChange(async () => {
@@ -194,34 +179,37 @@ function getOwnVersion() {
 async function showQuickMenu(locator, translator, backup, config) {
     const s = S();
     const state = await getState(locator, backup);
-    const statusText = state.translated
-        ? s.menuStateTranslated
-        : (state.hasFile ? s.menuStateOriginal : s.menuStateNotFound);
-
-    const reloadUi = { label: s.menuReloadUiLabel, description: s.menuReloadUiDesc, cmd: 'claudeCodeZh.reloadClaudeUi' };
     const items = [
-        // 介面尚未重載（畫面還是套用前的內容）時排到第一項，這時它才是使用者要找的東西
-        ...(webviewStale ? [reloadUi] : []),
-        { label: s.menuApplyLabel, description: s.menuApplyDesc, cmd: 'claudeCodeZh.applyTranslation' },
-        { label: s.menuReloadLabel, description: s.menuReloadDesc, cmd: 'claudeCodeZh.reloadTranslation' },
-        ...(webviewStale ? [] : [reloadUi]),
-        { label: s.menuRestoreLabel, description: s.menuRestoreDesc, cmd: 'claudeCodeZh.restoreOriginal' },
+        { label: s.menuEnableLabel, run: () => vscode.commands.executeCommand('claudeCodeZh.reloadTranslation') },
+        { label: s.menuRestoreLabel, run: () => vscode.commands.executeCommand('claudeCodeZh.restoreOriginal') },
         { label: '', kind: vscode.QuickPickItemKind.Separator },
-        { label: s.menuScanLabel, description: s.menuScanDesc, cmd: 'claudeCodeZh.scanUntranslated' },
-        { label: s.menuViewListLabel, description: s.menuViewListDesc, cmd: 'claudeCodeZh.viewUntranslatedList' },
-        { label: s.menuGotoLabel, description: s.menuGotoDesc, cmd: 'claudeCodeZh.gotoUntranslated' },
+        { label: s.menuReloadUiLabel, run: () => vscode.commands.executeCommand('claudeCodeZh.reloadWindow') },
         { label: '', kind: vscode.QuickPickItemKind.Separator },
-        { label: s.menuPaletteLabel, description: s.menuPaletteDesc, cmd: 'claudeCodeZh.openCommandPalette' },
-        { label: s.menuConfigLabel, description: s.menuConfigDesc, cmd: 'claudeCodeZh.openConfig' },
-        { label: s.menuStatusLabel, description: s.menuStatusDesc, cmd: 'claudeCodeZh.showStatus' },
-        { label: s.menuReloadWindowLabel, description: s.menuReloadWindowDesc, cmd: 'claudeCodeZh.reloadWindow' },
+        { label: s.menuScanMenuLabel, run: () => showScanMenu(locator, translator, backup, config) },
+        { label: '', kind: vscode.QuickPickItemKind.Separator },
+        { label: s.menuConfigLabel, run: () => vscode.commands.executeCommand('workbench.action.openSettings', 'claudeCodeZh') },
     ];
 
     const pick = await vscode.window.showQuickPick(items, {
         title: s.menuTitle,
-        placeHolder: statusText + s.menuPlaceholderSuffix
+        placeHolder: s.menuPlaceHolder,
     });
-    if (pick && pick.cmd) vscode.commands.executeCommand(pick.cmd);
+    if (pick && pick.run) return pick.run();
+}
+
+/** 漏翻檢查二級選單（掃描 / 上次結果 / 跳轉三合一，直接調函數、不註冊多餘命令） */
+async function showScanMenu(locator, translator, backup, config) {
+    const s = S();
+    const items = [
+        { label: s.menuScanLabel, run: () => scanUntranslated(locator, translator, backup, config, false) },
+        { label: s.menuViewListLabel, run: () => viewUntranslatedList(locator, translator, backup, config) },
+        { label: s.menuGotoLabel, run: () => gotoUntranslated(locator, translator, backup, config) },
+    ];
+    const pick = await vscode.window.showQuickPick(items, {
+        title: s.scanSubTitle,
+        placeHolder: s.scanSubPlaceholder,
+    });
+    if (pick && pick.run) return pick.run();
 }
 
 /**
@@ -247,23 +235,20 @@ async function updateStatusBar(locator, backup, translator, config) {
     if (!statusBarItem) return;
     const s = S();
     const state = await getState(locator, backup);
-    if (!state.hasFile) statusBarItem.text = s.sbNotFound;
-    else if (state.translated && webviewStale) statusBarItem.text = s.sbStale;
-    else if (state.translated) statusBarItem.text = s.sbTranslated;
-    else statusBarItem.text = s.sbUntranslated;
-
     const version = locator.getClaudeCodeVersion();
-    const md = new vscode.MarkdownString(undefined, true);
-    md.isTrusted = true;
-    md.appendMarkdown(s.ttTitle);
-    md.appendMarkdown(state.translated
-        ? (webviewStale ? s.ttStateStale : s.ttStateTranslated)
-        : s.ttStateOriginal);
-    md.appendMarkdown(s.ttLanguage(LANGUAGE_LABEL));
-    md.appendMarkdown(s.ttVersion(version));
-    md.appendMarkdown(s.ttCount(translator.getBuiltInCount()));
-    md.appendMarkdown(s.ttClickHint);
-    statusBarItem.tooltip = md;
+    if (!state.hasFile) {
+        statusBarItem.text = s.sbNotFound;
+        statusBarItem.tooltip = s.ttStateNotFound();
+    } else if (state.translated && webviewStale) {
+        statusBarItem.text = s.sbStale;
+        statusBarItem.tooltip = s.ttStateStale();
+    } else if (state.translated) {
+        statusBarItem.text = s.sbTranslated;
+        statusBarItem.tooltip = `${s.ttStateTranslated(version)}\n${s.ttRuleCount(translator.getBuiltInCount())}`;
+    } else {
+        statusBarItem.text = s.sbUntranslated;
+        statusBarItem.tooltip = s.ttStateOriginal();
+    }
 }
 
 /**
@@ -277,46 +262,63 @@ async function applyTranslation(locator, translator, backup, config, silent = fa
             if (!silent) vscode.window.showErrorMessage(s.errNoExt);
             return false;
         }
-        const mainFilePath = locator.findMainFile(claudePath);
-        if (!mainFilePath) {
+        const targets = locator.findTargetFiles
+            ? locator.findTargetFiles(claudePath)
+            : [{ key: 'webview', label: 'webview/index.js', filePath: locator.findMainFile(claudePath) }].filter(t => t.filePath);
+        if (!targets.length) {
             if (!silent) vscode.window.showErrorMessage(s.errNoFile);
             return false;
         }
 
-        const hasExistingBackup = backup.hasBackup(mainFilePath);
+        const webviewTarget = targets.find(t => t.key === 'webview') || targets[0];
 
-        // 靜默且非強制：若介面已套用翻譯則略過
+        // 靜默且非強制：若介面已套用翻譯且簽章未變則略過
         if (silent && !forceReapply) {
-            const content = fs.readFileSync(mainFilePath, 'utf8');
+            const content = fs.readFileSync(webviewTarget.filePath, 'utf8');
             if (ALL_MARKERS.some(m => content.includes(m))) return false;
         }
 
-        // 建立備份（原始英文）。若無備份，以目前檔案內容為基底建立。
-        if (config.get('createBackup') !== false && !hasExistingBackup) {
-            await backup.createBackup(mainFilePath);
+        let anyApplied = false;
+        for (const target of targets) {
+            // 建立各目標檔案自己的原始備份（.bak），不覆寫已有備份
+            if (config.get('createBackup') !== false && !backup.hasBackup(target.filePath)) {
+                await backup.createBackup(target.filePath);
+            }
+
+            // 一律以乾淨原始備份為基底，確保冪等、不疊加
+            let baseContent = backup.readBackup(target.filePath);
+            if (baseContent == null) baseContent = fs.readFileSync(target.filePath, 'utf8');
+
+            // 安全閘：備份若被誤污染（已含本包產出的中文特徵），拒絕寫回並報錯
+            const translated = await translator.translate(baseContent, target.key);
+
+            // 寫盤前先驗證格式與語法，絕不寫壞官方檔案：
+            // - package.json 必須可 JSON.parse
+            // - 宿主 extension.js 必須可通過 CJS vm.Script 語法編譯
+            if (target.key === 'pkg') {
+                JSON.parse(translated);
+            } else if (target.key === 'host') {
+                const vm = require('vm');
+                new vm.Script(translated, { filename: 'extension.js' });
+            }
+
+            fs.writeFileSync(target.filePath, translated, 'utf8');
+            anyApplied = true;
+            console.log(`已套用 ${target.label}（規則數：${translator.getRulesForTarget(target.key).length}）`);
         }
 
-        // 以「乾淨的原始英文」為翻譯基底：優先讀取 .bak，確保不疊加、可自由切換語言
-        let baseContent = backup.readBackup(mainFilePath);
-        if (baseContent == null) baseContent = fs.readFileSync(mainFilePath, 'utf8');
-
-        const translated = await translator.translate(baseContent);
-        fs.writeFileSync(mainFilePath, translated, 'utf8');
-
-        // 記錄本次套用的翻譯包簽章，供下次啟動判斷是否需因翻譯包更新而重新套用
         if (extContext) extContext.globalState.update(KEY_LAST_TRANSLATION, translator.getSignature());
 
         // 寫入的是磁碟上的檔案，已載入的 webview 仍是舊內容 → 標記待重載
-        webviewStale = true;
+        if (anyApplied) webviewStale = true;
 
         if (config.get('showNotifications') !== false && !silent) {
             const choice = await vscode.window.showInformationMessage(
-                s.applySuccess, s.btnReloadUi, s.btnReloadNow, s.btnLater
+                s.applySuccess, s.btnReloadNow, s.btnLater
             );
             if (choice === s.btnReloadNow) vscode.commands.executeCommand('workbench.action.reloadWindow');
-            else if (choice === s.btnReloadUi) await reloadWebviews(config);
         }
-        return true;
+        return anyApplied;
     } catch (error) {
         if (!silent) vscode.window.showErrorMessage(s.errApplyFail(error.message));
         console.error(error);
@@ -325,93 +327,29 @@ async function applyTranslation(locator, translator, backup, config, silent = fa
 }
 
 /**
- * 就地重載所有 webview，讓已載入的 Claude 介面吃到磁碟上的新內容。
- *
- * 翻譯改的是 webview/index.js，但 Claude 的檢視與編輯器面板都設了 retainContextWhenHidden，
- * 一旦載入就不再重建——這正是「關掉 VS Code 重開、對話還在卻是英文」的原因：
- * 視窗還原時 webview 先載入了套用前的檔案，之後才輪到本擴充功能套用翻譯。
- *
- * VS Code 沒有公開 API 可以只重載某一個 webview，只有開發者動作
- * `workbench.action.webview.reloadWebviewAction`（會重載視窗內全部 webview）。
- * 它不是正式 API，因此失敗時退回「重新載入視窗」。
- */
-/**
- * 視窗裡是否有 Claude 開在編輯器分頁的對話（webview panel，viewType 形如 mainThreadWebview-claudeVSCodePanel）。
- *
- * 「就地重載 webview」走的是 VS Code 的 reloadWebviewAction，它會把視窗內所有 webview 一起重載。
- * Claude 的側邊欄檢視可以正常重建，但開在編輯器分頁的對話重載後不會重新初始化——畫面整片空白、
- * 連載入中都不會顯示，只能關掉分頁重開。因此只要有這種分頁存在，就改走整個視窗重新載入：
- * 慢一點，但 Claude 有註冊 webview 序列化器（claudeVSCodePanel），對話會原封不動回來。
- */
-function hasClaudePanelTabs() {
-    try {
-        for (const group of vscode.window.tabGroups.all) {
-            for (const tab of group.tabs) {
-                const viewType = tab && tab.input && tab.input.viewType;
-                if (typeof viewType === 'string' && /claude/i.test(viewType)) return true;
-            }
-        }
-    } catch (e) {
-        // tabGroups 在舊版 VS Code 可能不存在；判不出來就當作沒有，維持原本的就地重載
-    }
-    return false;
-}
-
-async function reloadWebviews(config, auto = false) {
-    const s = S();
-    if (hasClaudePanelTabs()) {
-        // 自動重載（autoReloadClaudeUi）不打斷使用者，直接換成視窗重新載入；手動按的則說明一句再問
-        if (!auto) {
-            const choice = await vscode.window.showWarningMessage(s.uiPanelNeedsWindow, s.btnReloadNow, s.btnLater);
-            if (choice !== s.btnReloadNow) return false;
-        }
-        vscode.commands.executeCommand('workbench.action.reloadWindow');
-        return false;
-    }
-    try {
-        await vscode.commands.executeCommand('workbench.action.webview.reloadWebviewAction');
-        webviewStale = false;
-        return true;
-    } catch (error) {
-        console.warn('就地重載 webview 失敗：', error);
-        const choice = await vscode.window.showWarningMessage(s.errWebviewReload, s.btnReloadNow, s.btnLater);
-        if (choice === s.btnReloadNow) vscode.commands.executeCommand('workbench.action.reloadWindow');
-        return false;
-    }
-}
-
-/**
- * 重新套用翻譯並就地重載 Claude 介面（Claude 側邊欄標題列按鈕與快速選單皆指向此）。
- * 一路靜默，成功後只給一句結果——中途再彈「要不要重新載入」反而多一步。
+ * 標題列 $(sync) 按鈕：重打翻譯並直接重新載入整個視窗。
+ * 不用 workbench.action.webview.reloadWebviewAction 就地重載：它刷不到宿主 extension.js / package.json，
+ * 且會讓編輯器分頁裡的 Claude 對話重載後空白；整窗重載可透過官方序列化器原樣恢復對話。
  */
 async function reloadClaudeUi(locator, translator, backup, config) {
-    const s = S();
     if (extContext) await extContext.globalState.update(KEY_RESTORED, false);
     await applyTranslation(locator, translator, backup, config, true, true);
-    const ok = await reloadWebviews(config);
-    updateStatusBar(locator, backup, translator, config);
-    if (ok && config.get('showNotifications') !== false) {
-        vscode.window.showInformationMessage(s.uiReloaded);
-    }
+    webviewStale = false;
+    vscode.commands.executeCommand('workbench.action.reloadWindow');
 }
 
 /**
- * 啟動／更新後剛套用完 → 已開著的 Claude 介面仍是英文，這裡問一次要不要就地重載。
- * 設定 autoReloadClaudeUi 為 true 則直接重載不再詢問。
+ * 啟動／更新後剛寫入新翻譯時提示一次是否重載整個視窗（autoReloadClaudeUi 開啟時直接重載）。
  */
 async function offerUiReload(locator, translator, backup, config) {
     const s = S();
     if (config.get('autoReloadClaudeUi')) {
-        await reloadWebviews(config, true);
-        updateStatusBar(locator, backup, translator, config);
+        vscode.commands.executeCommand('workbench.action.reloadWindow');
         return;
     }
     if (config.get('showNotifications') === false) return;
-    const choice = await vscode.window.showInformationMessage(s.uiApplyPending, s.btnReloadUi, s.btnReloadNow, s.btnLater);
-    if (choice === s.btnReloadUi) {
-        await reloadWebviews(config);
-        updateStatusBar(locator, backup, translator, config);
-    } else if (choice === s.btnReloadNow) {
+    const choice = await vscode.window.showInformationMessage(s.uiApplyPending, s.btnReloadNow, s.btnLater);
+    if (choice === s.btnReloadNow) {
         vscode.commands.executeCommand('workbench.action.reloadWindow');
     }
 }
@@ -424,10 +362,16 @@ async function restoreOriginal(locator, backup, config) {
     try {
         const claudePath = await locator.findClaudeCodeExtension();
         if (!claudePath) { vscode.window.showErrorMessage(s.errNoExtShort); return; }
-        const mainFilePath = locator.findMainFile(claudePath);
-        if (!mainFilePath) { vscode.window.showErrorMessage(s.errNoWebview); return; }
+        const targets = locator.findTargetFiles
+            ? locator.findTargetFiles(claudePath)
+            : [{ key: 'webview', label: 'webview/index.js', filePath: locator.findMainFile(claudePath) }].filter(t => t.filePath);
+        if (!targets.length) { vscode.window.showErrorMessage(s.errNoWebview); return; }
 
-        const restored = await backup.restoreBackup(mainFilePath);
+        let restored = true;
+        for (const target of targets) {
+            const ok = await backup.restoreBackup(target.filePath);
+            if (!ok) restored = false;
+        }
         if (!restored) { vscode.window.showErrorMessage(s.errNoBackup); return; }
 
         // 記住「已還原」，讓啟動/更新時不再自動套用
@@ -443,37 +387,6 @@ async function restoreOriginal(locator, backup, config) {
         vscode.window.showErrorMessage(s.errRestoreFail(error.message));
         console.error(error);
     }
-}
-
-/**
- * 顯示狀態資訊
- */
-async function showStatusInfo(locator, backup, translator, config) {
-    const s = S();
-    const state = await getState(locator, backup);
-    const version = locator.getClaudeCodeVersion();
-    const restored = extContext && extContext.globalState.get(KEY_RESTORED);
-    const stateText = state.translated ? s.siStateTranslated : (state.hasFile ? s.siStateOriginal : s.siStateNotFound);
-    const lines = [
-        s.siStateLabel(stateText),
-        s.siLangLabel(LANGUAGE_LABEL),
-        s.siExtVersionLabel(getOwnVersion()),
-        s.siPackLabel(translator.getPackVersion()),
-        s.siVersionLabel(version),
-        s.siCountLabel(translator.getBuiltInCount()),
-        restored ? s.siAutoOff : s.siAutoOn,
-        state.mainFilePath ? s.siTargetLabel(state.mainFilePath) : '',
-        state.hasFile ? s.siBackupLabel(state.hasBackup) : '',
-    ].filter(Boolean);
-
-    const choice = await vscode.window.showInformationMessage(
-        s.siTitle + lines.join('\n'),
-        { modal: true },
-        s.siBtnApply, s.siBtnScan, s.siBtnRestore
-    );
-    if (choice === s.siBtnApply) vscode.commands.executeCommand('claudeCodeZh.reloadTranslation');
-    else if (choice === s.siBtnScan) vscode.commands.executeCommand('claudeCodeZh.scanUntranslated');
-    else if (choice === s.siBtnRestore) vscode.commands.executeCommand('claudeCodeZh.restoreOriginal');
 }
 
 /** 判斷字串是否像「使用者看得到的介面文案」（排除識別字、路徑、程式碼片段） */
@@ -935,7 +848,7 @@ async function checkVersionChange(locator, translator, backup, config) {
 }
 
 function deactivate() {
-    console.log('Claude Code 中文化擴充功能已停用');
+    console.log('Claude Code 简中擴充功能已停用');
 }
 
 module.exports = { activate, deactivate };

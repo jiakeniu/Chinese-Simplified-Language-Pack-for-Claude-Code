@@ -1,20 +1,48 @@
-# 为 Claude Code 提供更加专业的简体中文界面
+# Claude Code 简中 — 为 Claude Code 提供简体中文界面
 
-安装本扩展后，Claude Code 侧边栏的按钮、通知、对话框等全部以简体中文显示。
+适用于 **Claude Code for VS Code**。翻译范围覆盖官方扩展的三处文件，只改 Claude Code 自身文件，不修改 VS Code 本体：
 
-> 本扩展基于 [LaiYueJi/claude-code-zh](https://github.com/LaiYueJi/claude-code-zh) 修改而来，仅保留简体中文，移除简繁切换，并修正了 89 处翻译问题。现累计 **1833 条**规则，覆盖设置、权限、钩子、沙箱、记忆、插件、用量统计等对话框。
+- 聊天面板 `webview/index.js`：按钮、菜单、设置、权限、记忆、插件、用量统计等界面文案；
+- 宿主 `extension.js`：信任文件夹确认、分支/沙箱警告等 VS Code 原生弹窗与菜单；
+- 官方 `package.json`：命令面板（`Ctrl+Shift+P`）命令标题、设置项说明、新手引导与会话侧栏名称。
+
+内置规则共 **2054 条**（界面 1871 条 + 宿主弹窗 77 条 + 清单 106 条），并对模型选择菜单做了显示层汉化。
+
+> 本项目基于 [LaiYueJi/claude-code-zh](https://github.com/LaiYueJi/claude-code-zh) 修改：1.0.0 仅保留简体中文、移除简繁切换并修正了上游 89 处问题；1.1.0 针对 Claude Code `2.1.358` 补译新增界面文案，并扩展到宿主弹窗与插件清单三处目标。
 
 ## 🚀 安装
 
-确保已安装官方 **Claude Code for VS Code** 扩展，然后：
+先确保已安装官方 **Claude Code for VS Code** 扩展，然后任选一种方式：
 
-- **从市场安装**：在 VS Code 的扩展面板搜索本扩展并安装。
+- **本地 VSIX 安装**：在扩展面板右上角 `…` 选择「从 VSIX 安装…」，或命令行执行 `code --install-extension <文件路径>.vsix --force`；
+- **从市场安装**（若已发布）：在扩展面板搜索本扩展。
 
-装好后依提示点击**重新加载窗口**，中文界面即可正确显示。此后，VS Code 启动时会自动套用，Claude Code 更新后也会自动重新翻译。
+装好后执行一次 **`Developer: Reload Window`**（重新加载窗口），中文界面即可完整显示。默认配置下，VS Code 启动时会自动套用，Claude Code 更新后也会自动重新翻译并直接重载界面。
 
 ## 💡 日常使用
 
-点击 VS Code 右下角状态栏 **🌏 简体中文** 按钮即可弹出菜单。
+点击 VS Code 底部状态栏的 **`✔ Claude Code 简中`** 按钮即可打开菜单（前面图标表示当前状态）：
+
+- **启用 / 还原**：写入中文补丁并启用，或恢复官方英文并暂停自动应用；
+- **重载界面**：重新加载整个窗口，让界面、原生弹窗、命令标题一次全部刷新；
+- **检查漏翻**：扫描当前版本未翻译的界面字符串，查看上次结果或跳转定位；
+- **设置**：打开本扩展的设置项（`Claude Code 简中` 分组）。
+
+其他入口：
+
+- **命令面板**（`Ctrl+Shift+P`）搜索 `Claude Code 简中`，只有 4 条命令：`启用`、`还原`、`重载界面`、`检查漏翻`；
+- **Claude 面板右上角的 `$(sync)` 循环箭头按钮**：一键重打中文并重新加载窗口；
+- **鼠标悬停在状态栏按钮上**：显示当前 Claude Code 版本号与规则总数（待重载或未应用时显示对应提示）。
+
+## 🔌 使用第三方 API（如 DeepSeek）的注意
+
+模型选择菜单里的档位名（Opus、Sonnet、Haiku、Fable）由官方程序生成，本扩展只翻译显示文案，不会擅自改动模型映射。
+
+如果通过 `~/.claude/settings.json` 的 `env` 接入了第三方接口（如 `ANTHROPIC_BASE_URL` 指向 DeepSeek）：新版 Claude Code 多了一个 **Fable** 档位。若已映射 `ANTHROPIC_DEFAULT_OPUS_MODEL` 等三项但未配 Fable，直接点 Fable 会拿原厂 Fable 模型 ID 去请求第三方接口而报错。需要用时在该文件 `env` 里加一行映射即可（不需要写自定义名字或描述，显示文案会自动翻译）：
+
+```json
+"ANTHROPIC_DEFAULT_FABLE_MODEL": "你的 DeepSeek 模型 ID"
+```
 
 ## ❗ 注意事项
 
@@ -22,8 +50,6 @@
 
 ## 🙏 致谢与许可
 
-本项目是 [LaiYueJi/claude-code-zh](https://github.com/LaiYueJi/claude-code-zh) 的衍生作品，按 **MIT** 许可发布（见 `LICENSE.txt`）。
-
-1812 条翻译规则绝大部分是原作者 LaiYueJi 的劳动成果，本扩展仅改动了其中 89 处、并移除了繁体部分。若无原作者的工作，本扩展无从谈起。
+本项目是 [LaiYueJi/claude-code-zh](https://github.com/LaiYueJi/claude-code-zh) 的衍生作品，按 **MIT** 许可发布（见 `LICENSE.txt`）。上游 1812 条基础翻译规则的绝大部分劳动成果属于原作者 LaiYueJi；本扩展在其基础上做了校对、删减繁体与后续版本的补译扩展。
 
 本扩展与 Anthropic 无隶属关系，为社群非官方作品。
