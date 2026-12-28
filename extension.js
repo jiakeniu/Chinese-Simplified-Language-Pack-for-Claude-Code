@@ -13,8 +13,9 @@ const KEY_LAST_TRANSLATION = 'lastTranslationSignature'; // 上次套用的翻�
 const KEY_DEAD_RULES = 'deadRules';        // 上次掃描時已對不上的規則（用來只回報「新增的」）
 const KEY_SEEN_UNTRANSLATED = 'seenUntranslated'; // 上次掃描時已知的漏翻字串（同樣只回報「新增的」）
 
-// 本擴充功能自身的 id（= package.json 的 publisher.name）；改名時兩處必須同步
-const OWN_EXTENSION_ID = 'JiakeNiu.claude-code-zh-simplified';
+// 本擴充功能自身的 id：直接讀 package.json 的 publisher.name，避免改 publisher 時漏改
+const _pkgMeta = require('./package.json');
+const OWN_EXTENSION_ID = `${_pkgMeta.publisher}.${_pkgMeta.name}`;
 
 // 偵測未翻譯字串時要掃描的介面屬性（比對「prop:值」）
 // children 於 2.3.0 納入：側邊提問面板整區文案都寫成 children:"文字"，舊版掃描一條都看不到。
@@ -71,7 +72,7 @@ function S() {
  * 擴充功能啟用
  */
 async function activate(context) {
-    console.log('Claude Code 简中擴充功能已啟用');
+    console.log('Claude Code 汉化擴充功能已啟用');
     extContext = context;
 
     const config = new ConfigManager();
@@ -84,7 +85,7 @@ async function activate(context) {
 
     // ── 狀態列按鈕 ─────────────────────────────
     statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
-    statusBarItem.name = 'Claude Code 简中';
+    statusBarItem.name = 'Claude Code 汉化';
     statusBarItem.command = 'claudeCodeZh.showMenu';
     context.subscriptions.push(statusBarItem);
     updateStatusBar(locator, backup, translator, config);
@@ -848,7 +849,7 @@ async function checkVersionChange(locator, translator, backup, config) {
 }
 
 function deactivate() {
-    console.log('Claude Code 简中擴充功能已停用');
+    console.log('Claude Code 汉化擴充功能已停用');
 }
 
 module.exports = { activate, deactivate };

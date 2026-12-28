@@ -1,11 +1,11 @@
 {
 	"name": "claude-code-zh-simplified",
-	"displayName": "Chinese (Simplified) (简体中文) Language Pack for Claude Code",
+	"displayName": "Claude Code 汉化",
 	"description": "为 Claude Code for VS Code 提供简体中文界面",
-	"version": "1.1.0",
+	"version": "1.1.1",
 	"publisher": "JiakeNiu",
 	"license": "MIT",
-	"icon": "logo.png",
+	"icon": "icon.png",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/jiakeniu/Chinese-Simplified-Language-Pack-for-Claude-Code.git"
@@ -36,7 +36,12 @@
 		"简体中文",
 		"简体",
 		"汉化",
-		"中文界面"
+		"中文界面",
+		"语言包",
+		"claude 汉化",
+		"claude汉化",
+		"claude code 汉化",
+		"claude code汉化"
 	],
 	"activationEvents": [
 		"onStartupFinished"
@@ -47,27 +52,27 @@
 			{
 				"command": "claudeCodeZh.reloadTranslation",
 				"title": "%cmd.reloadTranslation%",
-				"category": "Claude Code 简中"
+				"category": "Claude Code 汉化"
 			},
 			{
 				"command": "claudeCodeZh.restoreOriginal",
 				"title": "%cmd.restoreOriginal%",
-				"category": "Claude Code 简中"
+				"category": "Claude Code 汉化"
 			},
 			{
 				"command": "claudeCodeZh.reloadWindow",
 				"title": "%cmd.reloadWindow%",
-				"category": "Claude Code 简中"
+				"category": "Claude Code 汉化"
 			},
 			{
 				"command": "claudeCodeZh.scanUntranslated",
 				"title": "%cmd.scanUntranslated%",
-				"category": "Claude Code 简中"
+				"category": "Claude Code 汉化"
 			},
 			{
 				"command": "claudeCodeZh.reloadClaudeUi",
 				"title": "%cmd.reloadClaudeUi%",
-				"category": "Claude Code 简中",
+				"category": "Claude Code 汉化",
 				"icon": "$(sync)",
 				"shortTitle": "%cmd.reloadClaudeUi.short%"
 			}
@@ -95,7 +100,7 @@
 			]
 		},
 		"configuration": {
-			"title": "Claude Code 简中",
+			"title": "Claude Code 汉化",
 			"properties": {
 				"claudeCodeZh.autoApplyOnStartup": {
 					"type": "boolean",
