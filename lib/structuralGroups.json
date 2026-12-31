@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.358",
+  "groups": [
+    {
+      "id": "cache-bust",
+      "target": "host",
+      "members": [
+        {
+          "original": "S=e.asWebviewUri(m)",
+          "expectedHits": 1
+        }
+      ]
+    },
+    {
+      "id": "model-menu",
+      "target": "webview",
+      "members": [
+        {
+          "original": "function Fyn(",
+          "expectedHits": 1
+        },
+        {
+          "original": "modelLabel,children:m",
+          "expectedHits": 1
+        },
+        {
+          "original": "modelDescription,children:h",
+          "expectedHits": 1
+        },
+        {
+          "original": "children:e??\"Model\"",
+          "expectedHits": 1
+        }
+      ]
+    },
+    {
+      "id": "auto-card",
+      "target": "webview",
+      "members": [
+        {
+          "original": "function Iye(e){",
+          "expectedHits": 1
+        },
+        {
+          "original": "return{title:typeof t===\"string\"?t.trim():\"\",paragraphs:Array.isArray(n)?n.filter((a)=>typeof a===\"string\"&&a.trim()!==\"\"):[]",
+          "expectedHits": 1
+        }
+      ]
+    }
+  ]
+}

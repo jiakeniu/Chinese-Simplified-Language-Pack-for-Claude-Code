@@ -2,7 +2,7 @@
 	"name": "claude-code-zh-simplified",
 	"displayName": "Claude Code 汉化",
 	"description": "为 Claude Code for VS Code 提供简体中文界面",
-	"version": "1.1.4",
+	"version": "1.2.0",
 	"publisher": "JiakeNiu",
 	"license": "MIT",
 	"icon": "icon.png",
@@ -24,24 +24,26 @@
 		"Other"
 	],
 	"keywords": [
+		"claude code汉化",
+		"claude code 汉化",
+		"claude code中文",
+		"claude code 中文",
+		"claude code简中",
+		"claude code 简中",
+		"claude code简体中文",
+		"claude code 简体中文",
+		"claude汉化",
+		"claude 汉化",
+		"claude中文",
+		"claude 中文",
+		"claude简中",
+		"claude 简中",
+		"claude简体中文",
+		"claude 简体中文",
 		"claude",
 		"claude code",
-		"chinese",
-		"simplified chinese",
-		"language pack",
-		"localization",
-		"i18n",
-		"zh-CN",
-		"中文",
-		"简体中文",
-		"简体",
-		"汉化",
-		"中文界面",
-		"语言包",
-		"claude 汉化",
-		"claude汉化",
-		"claude code 汉化",
-		"claude code汉化"
+		"claude code chinese",
+		"claude chinese"
 	],
 	"activationEvents": [
 		"onStartupFinished"
@@ -195,6 +197,15 @@
 							"chinese"
 						]
 					}
+				}
+			}
+		},
+		"icons": {
+			"claude-code-zh": {
+				"description": "Claude Code 汉化",
+				"default": {
+					"fontPath": "media/claude-code-zh.ttf",
+					"fontCharacter": "\\E001"
 				}
 			}
 		}
