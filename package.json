@@ -2,7 +2,7 @@
 	"name": "claude-code-zh-simplified",
 	"displayName": "Claude Code 汉化",
 	"description": "为 Claude Code for VS Code 提供简体中文界面",
-	"version": "1.2.1",
+	"version": "1.2.2",
 	"publisher": "JiakeNiu",
 	"license": "MIT",
 	"icon": "icon.png",
